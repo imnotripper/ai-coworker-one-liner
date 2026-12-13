@@ -4,7 +4,8 @@
 Writes the one funny line about working with an AI coworker to
 /output/entry.txt and verifies it against the gate: UTF-8, one line,
 no trailing newline, inside a conservative 120-character limit.
-Zero dependencies.
+Zero dependencies, standard library only, safe to re-run: the output
+file is rewritten identically on every invocation.
 """
 
 import os

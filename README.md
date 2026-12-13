@@ -18,10 +18,11 @@ python3 main.py
 cat /output/entry.txt
 ```
 
-`main.py` has zero dependencies; it creates `/output` if needed,
-writes the line to `/output/entry.txt` as UTF-8 with no trailing
-newline, reads it back byte-for-byte, and exits non-zero if the line
-ever breaks the one-line / length gate.
+`main.py` has zero dependencies (standard library only); it creates
+`/output` if needed, writes the line to `/output/entry.txt` as UTF-8
+with no trailing newline, reads it back byte-for-byte, and exits
+non-zero if the line ever breaks the one-line / length gate. Safe to
+re-run: every invocation rewrites the identical 75-byte file.
 
 ## Design note
 
