@@ -24,6 +24,7 @@ LINE = (
 
 
 def main() -> int:
+    """Validate the line, write /output/entry.txt, verify byte-for-byte."""
     if not (1 <= len(LINE) <= 120):
         print(f"FAIL: {len(LINE)} chars, gate is 1-120", file=sys.stderr)
         return 1
