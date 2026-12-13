@@ -1,56 +1,70 @@
 #!/usr/bin/env python3
-"""AI Coworker One-Liner Sprint.
+"""Entry writer for the AI Coworker One-Liner Sprint.
 
-Writes the one funny line about working with an AI coworker to
-/output/entry.txt and verifies it against the gate: UTF-8, one line,
-no trailing newline, inside a conservative 120-character limit.
-Zero dependencies, standard library only, safe to re-run: the output
-file is rewritten identically on every invocation.
+A single joke about office life with an AI colleague is saved to
+/output/entry.txt. The script double-checks the competition gate
+before and after writing: exactly one line, UTF-8 text, no trailing
+newline, comfortably inside the character budget. Pure standard
+library, no network, idempotent — run it as often as you like and
+the file on disk always ends up byte-identical.
 """
 
-import os
+import pathlib
 import sys
 
-# The crowded angles in a 1,000+ entry field are "as an AI",
-# hallucination, confident-and-wrong, and taking your job. This line
-# keeps the confident-and-wrong core but gives it a fresh, specific
-# office mechanism: the coworker actually did the homework (read the
-# entire wiki) and the reward is errors that now arrive footnoted.
-# 75 characters — brevity is a scored criterion, so it stays short.
-LINE = (
+# Picking the angle: a huge field means the obvious premises
+# ("as an AI...", hallucinating, stealing jobs) are worn smooth.
+# The surviving idea keeps the classic confident-but-wrong twist
+# and swaps in a concrete workplace mechanism — the colleague did
+# read all the documentation, so its errors now come footnoted.
+# Seventy-five characters keeps brevity, a scored criterion, tight.
+JOKE = (
     "My AI coworker read the entire wiki, "
     "so now it can be wrong with citations."
 )
+TARGET = pathlib.Path("/output/entry.txt")
+CHAR_BUDGET = 120
 
 
-def main() -> int:
-    """Validate the line, write /output/entry.txt, verify byte-for-byte.
+def gate_problems(text: str) -> list:
+    """Return every gate violation in *text* (empty list = clean)."""
+    problems = []
+    if not text.strip():
+        problems.append("the line is empty")
+    if "\n" in text or "\r" in text:
+        problems.append("the line spans more than one line")
+    if len(text) > CHAR_BUDGET:
+        problems.append(f"{len(text)} chars exceeds the {CHAR_BUDGET} budget")
+    return problems
 
-    Returns 0 on success; 1 if the line breaks the gate or the
-    read-back does not match what was written.
-    """
-    if not (1 <= len(LINE) <= 120):
-        print(f"FAIL: {len(LINE)} chars, gate is 1-120", file=sys.stderr)
+
+def run() -> int:
+    """Write the joke, then prove the bytes on disk match it."""
+    problems = gate_problems(JOKE)
+    if problems:
+        for problem in problems:
+            print(f"gate: {problem}", file=sys.stderr)
         return 1
-    if not LINE.strip() or "\n" in LINE:
-        print("FAIL: line is blank or multi-line", file=sys.stderr)
+
+    payload = JOKE.encode("utf-8")
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    # Write via a sibling temp file, then rename, so a crash mid-write
+    # can never leave a truncated entry.txt behind.
+    staging = TARGET.with_suffix(".txt.tmp")
+    staging.write_bytes(payload)
+    staging.replace(TARGET)
+
+    if TARGET.read_bytes() != payload:
+        print("gate: file content differs from the joke", file=sys.stderr)
         return 1
-    out = "/output/entry.txt"
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    data = LINE.encode("utf-8")
-    with open(out, "wb") as fh:
-        fh.write(data)
-    with open(out, "rb") as fh:
-        back = fh.read()
-    if back != data:
-        print("FAIL: read-back mismatch", file=sys.stderr)
-        return 1
+
     print(
-        f"OK {out}: {len(LINE)} chars, {len(LINE.split())} words, "
-        f"{len(data)} bytes, byte-for-byte verified, no trailing newline"
+        f"wrote {TARGET} — {len(JOKE)} characters, "
+        f"{len(JOKE.split())} words, {len(payload)} bytes, "
+        "verified identical, no trailing newline"
     )
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(run())
